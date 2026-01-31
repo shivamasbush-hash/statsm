@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - STATISTICAL METHODS)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - STATISTICAL METHODS",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Which measure of central tendency is uniquely defined as the value that divides a data set into two equal parts?",
+                    options: [
+                        { id: "1", text: "Mean" },
+                        { id: "2", text: "Median" },
+                        { id: "3", text: "Mode" },
+                        { id: "4", text: "Geometric Mean" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Median is positional average that divides a distribution into two equal halves. Fifty percent of observations lie above it and fifty percent below it. Unlike the mean, it is not affected by extreme values (outliers), making it suitable for skewed distributions."
+                },
+                {
+                    id: 2,
+                    question: "The coefficient of skewness for a perfectly symmetrical distribution is:",
+                    options: [
+                        { id: "1", text: "+1" },
+                        { id: "2", text: "-1" },
+                        { id: "3", text: "0" },
+                        { id: "4", text: "Infinity" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In a symmetrical distribution (like the Normal Distribution), the Mean, Median, and Mode coincide at the same point. Skewness measures the lack of symmetry. Therefore, for a perfectly symmetrical curve, the coefficient of skewness is zero."
+                },
+                {
+                    id: 3,
+                    question: "If two variables move in the same direction in a constant proportion, the correlation between them is said to be:",
+                    options: [
+                        { id: "1", text: "Perfect Positive Correlation (+1)" },
+                        { id: "2", text: "Perfect Negative Correlation (-1)" },
+                        { id: "3", text: "Zero Correlation" },
+                        { id: "4", text: "Limited Positive Correlation" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Perfect Positive Correlation (r = +1) implies that for every unit increase in one variable, there is a proportional increase in the other variable. The data points would lie exactly on a straight line with a positive slope."
+                },
+                {
+                    id: 4,
+                    question: "Which of the following is a \"Unit-less\" measure of dispersion, allowing comparison between two different data sets with different units?",
+                    options: [
+                        { id: "1", text: "Standard Deviation" },
+                        { id: "2", text: "Range" },
+                        { id: "3", text: "Coefficient of Variation" },
+                        { id: "4", text: "Mean Deviation" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Absolute measures like Standard Deviation or Range retain the unit of the data (e.g., kg or cm). The Coefficient of Variation (CV = (σ/X̄) * 100) is a relative measure expressed as a percentage, making it independent of units and ideal for comparing variability between different populations."
+                },
+                {
+                    id: 5,
+                    question: "In the regression equation Y = a + bX, the term 'b' represents:",
+                    options: [
+                        { id: "1", text: "The Y-intercept" },
+                        { id: "2", text: "The Slope of the line (Regression Coefficient)" },
+                        { id: "3", text: "The Correlation Coefficient" },
+                        { id: "4", text: "The Error term" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "In the linear regression equation, 'a' is the intercept (value of Y when X is 0), and 'b' is the slope, also known as the Regression Coefficient (byx). It indicates the unit change in the dependent variable (Y) for a one-unit change in the independent variable (X)."
+                },
+                {
+                    id: 6,
+                    question: "Sampling Errors are primarily caused by:",
+                    options: [
+                        { id: "1", text: "Bias in data collection." },
+                        { id: "2", text: "Studying only a portion (sample) of the population rather than the whole." },
+                        { id: "3", text: "Wrong calculation methods." },
+                        { id: "4", text: "Errors in data entry." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sampling errors arise simply because a sample is not an exact replica of the population. They occur due to the natural variation between samples. Non-sampling errors (like bias, calculation errors, or entry errors) occur in both census and sample surveys."
+                },
+                {
+                    id: 7,
+                    question: "The geometric mean of two numbers 4 and 16 is:",
+                    options: [
+                        { id: "1", text: "10" },
+                        { id: "2", text: "8" },
+                        { id: "3", text: "64" },
+                        { id: "4", text: "12" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Geometric Mean (GM) of n numbers is the nth root of their product. For two numbers 4 and 16: GM = √(4 * 16) = √64 = 8."
+                },
+                {
+                    id: 8,
+                    question: "Which method of sampling gives every unit of the population an equal and non-zero chance of being selected?",
+                    options: [
+                        { id: "1", text: "Judgment Sampling" },
+                        { id: "2", text: "Quota Sampling" },
+                        { id: "3", text: "Simple Random Sampling" },
+                        { id: "4", text: "Convenience Sampling" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Simple Random Sampling is a probability sampling technique where every element in the population has an equal and independent probability of selection. Options (1), (2), and (4) are non-probability sampling methods where selection depends on the researcher's discretion."
+                },
+                {
+                    id: 9,
+                    question: "\"Kurtosis\" measures which characteristic of a frequency distribution?",
+                    options: [
+                        { id: "1", text: "Central Tendency" },
+                        { id: "2", text: "Dispersion" },
+                        { id: "3", text: "Peakedness or Flatness" },
+                        { id: "4", text: "Symmetry" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Kurtosis refers to the degree of \"peakedness\" or \"flatness\" of a frequency distribution curve compared to a normal distribution. Leptokurtic: Highly peaked. Platykurtic: Flat. Mesokurtic: Normal curve."
+                },
+                {
+                    id: 10,
+                    question: "Match the Measure with its Formula/Concept:\n\nList I (Measure)\nA. Interquartile Range\nB. Standard Deviation\nC. Mean Deviation\nD. Mode\n\nList II (Concept)\nI. √Variance\nII. Q3 - Q1\nIII. Most frequent value\nIV. Average of absolute deviations",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-IV, D-I" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Interquartile Range is the difference between the third and first quartiles (Q3 - Q1). Standard Deviation is the square root of Variance. Mean Deviation is the arithmetic mean of absolute deviations from an average (|X - X̄|). Mode is the value with the highest frequency."
+                },
+                {
+                    id: 11,
+                    question: "Statement I: The algebraic sum of deviations of a set of observations from their Arithmetic Mean is always zero.\nStatement II: The sum of the squares of deviations is minimum when taken about the Median.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is a fundamental property of the Mean (∑(X - X̄) = 0). Statement II is incorrect because the sum of squares of deviations is minimum when taken about the Mean, not the Median. The sum of absolute deviations is minimum about the Median."
+                },
+                {
+                    id: 12,
+                    question: "Arrange the following correlation coefficients in ascending order of their magnitude (strength of relationship):\nA. r = -0.9\nB. r = +0.8\nC. r = +0.2\nD. r = -0.5",
+                    options: [
+                        { id: "1", text: "C, D, B, A" },
+                        { id: "2", text: "A, B, D, C" },
+                        { id: "3", text: "C, D, A, B" },
+                        { id: "4", text: "D, C, B, A" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The magnitude (strength) is determined by the absolute value (|r|), regardless of the sign (+ or -). |0.2| < |-0.5| < |+0.8| < |-0.9|. 0.2 < 0.5 < 0.8 < 0.9. Order: C, D, B, A."
+                },
+                {
+                    id: 13,
+                    question: "Match the type of Kurtosis with the value of β2 (Beta Two):\n\nList I (Type)\nA. Mesokurtic (Normal)\nB. Leptokurtic (Peaked)\nC. Platykurtic (Flat)\n\nList II (Value)\nI. β2 < 3\nII. β2 = 3\nIII. β2 > 3",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III" },
+                        { id: "2", text: "A-II, B-III, C-I" },
+                        { id: "3", text: "A-III, B-II, C-I" },
+                        { id: "4", text: "A-II, B-I, C-III" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "For a Normal distribution (Mesokurtic), the moment coefficient of kurtosis β2 = 3. If β2 > 3, the curve is more peaked (Leptokurtic). If β2 < 3, the curve is flatter (Platykurtic)."
+                },
+                {
+                    id: 14,
+                    question: "In the construction of Index Numbers, \"Fisher’s Ideal Index\" is termed 'ideal' because:",
+                    options: [
+                        { id: "1", text: "It is easy to calculate." },
+                        { id: "2", text: "It satisfies both the Time Reversal Test and the Factor Reversal Test." },
+                        { id: "3", text: "It uses only base year quantities." },
+                        { id: "4", text: "It is based on the Arithmetic Mean." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Fisher’s Ideal Index is the geometric mean of Laspeyres and Paasche index numbers. It is the only index that satisfies the Time Reversal Test (P01 * P10 = 1) and the Factor Reversal Test (Product of Price Index and Quantity Index = Value Index)."
+                },
+                {
+                    id: 15,
+                    question: "Statement I: Standard Deviation is independent of change of origin.\nStatement II: Standard Deviation is dependent on change of scale.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Origin: If you add/subtract a constant to all observations, SD remains the same (Correct). Scale: If you multiply/divide all observations by a constant k, the SD gets multiplied/divided by |k| (Correct)."
+                },
+                {
+                    id: 16,
+                    question: "Which of the following relationships between Mean, Median, and Mode is strictly true for a moderately skewed distribution?",
+                    options: [
+                        { id: "1", text: "Mode = 3Median - 2Mean" },
+                        { id: "2", text: "Mean = Mode - Median" },
+                        { id: "3", text: "Median = 2Mean + Mode" },
+                        { id: "4", text: "Mode = 2Median - 3Mean" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "This is the empirical relationship given by Karl Pearson for moderately skewed distributions: Mean - Mode = 3(Mean - Median). Rearranging this: Mode = 3Median - 2Mean."
+                },
+                {
+                    id: 17,
+                    question: "The component of Time Series that represents the regular, periodic fluctuations occurring within a period of 12 months is called:",
+                    options: [
+                        { id: "1", text: "Secular Trend" },
+                        { id: "2", text: "Seasonal Variation" },
+                        { id: "3", text: "Cyclical Variation" },
+                        { id: "4", text: "Irregular Variation" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Seasonal Variations are short-term fluctuations that repeat in a regular pattern within one year (e.g., sales of woolens in winter, ice cream in summer). Cyclical variations occur over longer periods (years/decades), and Irregular variations are random."
+                },
+                {
+                    id: 18,
+                    question: "Match the Sampling Method with its description:\n\nList I (Method)\nA. Stratified Sampling\nB. Systematic Sampling\nC. Cluster Sampling\nD. Convenience Sampling\n\nList II (Description)\nI. Every kth item is selected from a list\nII. Population is divided into homogeneous groups, then random samples taken\nIII. Selection based on ease of access\nIV. Population divided into heterogeneous groups (clusters), then clusters selected",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-IV, B-II, C-I, D-III" },
+                        { id: "3", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "4", text: "A-I, B-II, C-III, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Stratified Sampling ensures representation by grouping homogeneous units (strata) (II). Systematic uses a fixed interval (kth) (I). Cluster Sampling involves selecting entire groups/clusters (IV). Convenience is non-probability based on ease (III)."
+                },
+                {
+                    id: 19,
+                    question: "Statement I: Regression coefficients (bxy and byx) are independent of change of origin.\nStatement II: Regression coefficients are independent of change of scale.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Origin: Subtracting a constant does not change the slope of the line. So, bxy is independent of origin (Correct). Scale: Multiplying observations by a constant changes the slope. bxy is dependent on the change of scale (Incorrect)."
+                },
+                {
+                    id: 20,
+                    question: "If events A and B are independent, then the probability of both happening, P(A ∩ B), is equal to:",
+                    options: [
+                        { id: "1", text: "P(A) + P(B)" },
+                        { id: "2", text: "P(A) * P(B)" },
+                        { id: "3", text: "P(A) - P(B)" },
+                        { id: "4", text: "P(A) / P(B)" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "For independent events, the occurrence of one does not affect the other. The multiplication theorem of probability states that the joint probability is the product of their individual probabilities: P(A and B) = P(A) * P(B)."
+                },
+                {
+                    id: 21,
+                    question: "Which average is most suitable for calculating the average rate of growth (e.g., population growth or interest rates) over time?",
+                    options: [
+                        { id: "1", text: "Arithmetic Mean" },
+                        { id: "2", text: "Harmonic Mean" },
+                        { id: "3", text: "Geometric Mean" },
+                        { id: "4", text: "Mode" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Geometric Mean is the best average for analyzing rates of change, ratios, and percentages because it accounts for the compounding effect over time. Arithmetic mean tends to overestimate growth rates."
+                },
+                {
+                    id: 22,
+                    question: "In a \"Less Than\" Ogive and \"More Than\" Ogive, the point where the two curves intersect determines the:",
+                    options: [
+                        { id: "1", text: "Mean" },
+                        { id: "2", text: "Mode" },
+                        { id: "3", text: "Median" },
+                        { id: "4", text: "Range" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "An Ogive is a cumulative frequency curve. The intersection of the \"Less Than\" Ogive (rising) and \"More Than\" Ogive (falling) corresponds to the Median value on the X-axis. This is a graphical method to find the Median."
+                },
+                {
+                    id: 23,
+                    question: "Identify the test that is used to check the consistency of an Index Number formula across two years:",
+                    options: [
+                        { id: "1", text: "Unit Test" },
+                        { id: "2", text: "Time Reversal Test" },
+                        { id: "3", text: "Circular Test" },
+                        { id: "4", text: "Factor Reversal Test" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Time Reversal Test checks if the index number works backwards and forwards consistently. It states that if the base year and current year are interchanged, the product of the two indices should be unity (1). i.e., P01 * P10 = 1."
+                },
+                {
+                    id: 24,
+                    question: "When the regression lines are perpendicular to each other (90° angle), the coefficient of correlation (r) is:",
+                    options: [
+                        { id: "1", text: "0" },
+                        { id: "2", text: "+1" },
+                        { id: "3", text: "-1" },
+                        { id: "4", text: "0.5" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Regression lines are perpendicular when there is absolutely no relationship between X and Y. This implies Zero Correlation (r = 0). Conversely, if the lines coincide, correlation is perfect (r = ±1)."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): The Arithmetic Mean is highly sensitive to extreme values (outliers).\nReason (R): Every observation in the data set is used in the calculation of the Mean, giving equal weight to the magnitude of every value.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The calculation of Mean (∑X/N) involves adding every single value. If one value is extremely large (e.g., 1000 in a set of 1, 2, 3), the sum increases disproportionately, pulling the Mean toward the outlier. The reason correctly explains the mathematical mechanism."
+                },
+                {
+                    id: 26,
+                    question: "Numerical Application:\nGiven: Regression coefficient of Y on X (byx) = -0.8 and Regression coefficient of X on Y (bxy) = -0.2. Calculate the Coefficient of Correlation (r).",
+                    options: [
+                        { id: "1", text: "+0.4" },
+                        { id: "2", text: "-0.4" },
+                        { id: "3", text: "+0.16" },
+                        { id: "4", text: "-0.16" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Formula: r = √(byx * bxy). Note: The sign of r must be the same as the regression coefficients. Since both are negative, r will be negative. Calculation: r = -√(-0.8 * -0.2) = -√0.16 = -0.4."
+                },
+                {
+                    id: 27,
+                    question: "Case Study: A researcher wants to study the spending habits of university students. The university has 5 departments: Arts, Science, Commerce, Engineering, and Law. The researcher randomly selects 2 departments (say, Commerce and Law) and surveys every student in those two departments. This sampling method is:",
+                    options: [
+                        { id: "1", text: "Stratified Random Sampling" },
+                        { id: "2", text: "Cluster Sampling" },
+                        { id: "3", text: "Systematic Sampling" },
+                        { id: "4", text: "Multi-stage Sampling" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "This is Cluster Sampling. The population is divided into clusters (departments). Instead of picking students from every department (Stratified), the researcher picks whole clusters (Commerce and Law) and surveys everyone in them. This is cost-effective but may have higher sampling error if clusters are not representative."
+                },
+                {
+                    id: 28,
+                    question: "Numerical Application:\nIn a distribution, Mean = 50, Median = 48, and Standard Deviation = 10. Calculate Karl Pearson’s Coefficient of Skewness.",
+                    options: [
+                        { id: "1", text: "+0.6" },
+                        { id: "2", text: "-0.6" },
+                        { id: "3", text: "+0.2" },
+                        { id: "4", text: "-0.2" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Formula: Skp = 3(Mean - Median) / Standard Deviation. Skp = 3(50 - 48) / 10. Skp = 3(2) / 10 = 6 / 10 = +0.6. Positive sign indicates the distribution is positively skewed (tail to the right)."
+                },
+                {
+                    id: 29,
+                    question: "Assertion (A): Laspeyres' Index usually gives a higher value than Paasche's Index for the same data.\nReason (R): Laspeyres' Index uses base year quantities as weights, failing to account for consumers shifting to cheaper goods when prices rise (substitution effect), thus creating an upward bias.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Laspeyres has an upward bias (overstates inflation) because it assumes fixed consumption baskets (q0). Paasche has a downward bias (understates inflation) because it uses current weights (q1), assuming consumers have already substituted expensive items. Thus, Laspeyres > Paasche typically holds true."
+                },
+                {
+                    id: 30,
+                    question: "If the sum of squares of differences in ranks (∑D²) of 10 students in two subjects is 0, then the Rank Correlation Coefficient is:",
+                    options: [
+                        { id: "1", text: "0" },
+                        { id: "2", text: "-1" },
+                        { id: "3", text: "+1" },
+                        { id: "4", text: "0.5" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Formula: R = 1 - (6∑D²) / N(N² - 1). If ∑D² = 0, the numerator becomes 0. R = 1 - 0 = +1. This implies the ranks in both subjects are exactly identical (Perfect Positive Rank Correlation)."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
